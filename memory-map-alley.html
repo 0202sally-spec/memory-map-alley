@@ -180,6 +180,14 @@ body{background:var(--fog);color:var(--ink);font-family:var(--f-ui);font-weight:
 .dyMem p{margin:0;font-size:14px;line-height:1.55;color:var(--ink);opacity:0;animation:lineIn 1.6s ease forwards}
 .dyMem em{font-style:normal;font-size:12px;color:var(--dim);border-top:1px solid var(--line);padding-top:7px}
 @media (prefers-reduced-motion:reduce){.dyMem p{animation:none;opacity:.92}}
+#dyToast{position:fixed;left:50%;top:calc(150px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:41;max-width:min(92vw,520px);text-align:center;pointer-events:none;
+  background:rgba(255,250,236,.92);color:#26221c;border-radius:16px;padding:12px 20px;display:grid;gap:4px;box-shadow:0 8px 40px rgba(0,0,0,.25);transition:opacity .7s;word-break:keep-all}
+#dyToast b{font-size:18px;font-weight:500}#dyToast span{font-size:13px;line-height:1.5;color:#5a5246}#dyToast span:empty{display:none}#dyToast.out{opacity:0}
+#dyErrand{position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:calc(126px + env(safe-area-inset-top,0px));z-index:6;width:230px;pointer-events:none;
+  background:#fffbea;color:#2b2620;border-radius:4px;padding:12px 14px;display:grid;gap:5px;transform:rotate(-1.5deg);box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:14px}
+#dyErrand b{font-size:15px;border-bottom:1px dashed #b9ad94;padding-bottom:4px}#dyErrand p{margin:0;display:flex;justify-content:space-between;gap:6px}#dyErrand i{font-style:normal;color:#c4161c;font-weight:600}
+#dyErrand small{color:#8a7f6c;font-size:11px}#dyErrand .how{display:block;font-size:11.5px;color:#7a705e;line-height:1.45}#dyErrand .done{color:#1f9a45;font-weight:600}
+#dyTogether{position:fixed;left:50%;top:calc(22px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:7;pointer-events:none;background:rgba(255,230,168,.92);color:#2b2620;border-radius:999px;padding:6px 14px;font-size:13px;box-shadow:0 0 24px rgba(255,220,150,.5)}
 </style>
 
 <div id="fade" aria-hidden="true"><span id="fadeNote"></span></div>
@@ -256,6 +264,9 @@ body{background:var(--fog);color:var(--ink);font-family:var(--f-ui);font-weight:
 </div>
 <div class="invBanner" id="inviteBanner" hidden role="status"><b></b><span></span></div>
 <div class="dyMem" id="dyMem" aria-live="polite"></div>
+<div id="dyToast" role="status" hidden></div>
+<div id="dyErrand" hidden></div>
+<div id="dyTogether" hidden></div>
 <nav class="years" aria-label="연도 고르기">
   <small>연도</small>
   <button type="button" id="y2026" data-year="2026" aria-pressed="true">2026</button>
@@ -432,7 +443,7 @@ const SP={
 let space='bogwang',AREAS=SP.bogwang.areas;
 /* the stalls slope down toward the screen (measured from the model) */
 const HALL=[[9.5,.54],[8,.35],[5,-.12],[2,-.79],[-1,-1.23],[-4,-1.56],[-7,-2],[-10,-2.46],[-12,-2.46]];
-function floorAt(x,z){if(space!=='theater')return 0;if(z>17.8)return .4;if(z>=9.5)return .54;
+function floorAt(x,z){if(space!=='theater')return dyFloor(x,z);if(z>17.8)return .4;if(z>=9.5)return .54;
   for(let i=1;i<HALL.length;i++){const [z0,y0]=HALL[i-1],[z1,y1]=HALL[i];if(z>=z1)return y0+(y1-y0)*(z0-z)/(z0-z1);}return -2.46;}
 const inside=(x,z)=>AREAS.some(a=>x>=a[0]&&x<=a[1]&&z>=a[2]&&z<=a[3]);
 function clampToArea(x,z,areas){let best=null,bd=1e9;for(const a of (areas||AREAS)){const cx=Math.min(a[1],Math.max(a[0],x)),cz=Math.min(a[3],Math.max(a[2],z));const d=(cx-x)**2+(cz-z)**2;if(d<bd){bd=d;best=[cx,cz];}}return best;}
@@ -453,6 +464,8 @@ function rowX(cz,x0,x1){let x=x0;while(x<x1-1){const w=Math.min(rr(4,7),x1-x);lo
 rowZ(-1,-42,42);rowZ(1,-42,-12.5);rowZ(1,-7.9,42);rowX(-15.5,8.8,20);rowX(-4.9,8.8,20);
 const endCaps=[{cx:21.5,cz:-10.2,sx:3,sz:10,h:7},{cx:0,cz:-45,sx:12,sz:4,h:9},{cx:0,cz:45,sx:12,sz:4,h:9}];
 /* 동연이의 골목: 교회 골목과 럭키할인마트 자리를 비우고, 흙산 쪽 막힌 벽은 낮은 담으로 */
+/* 교회 바깥 계단: 땅에서 2층 예배당 문 앞 층계참까지 */
+function dyFloor(x,z){if(z<-29.5&&z>-31&&x<-23.3&&x>-32.7)return x<=-30.4?4.5:Math.max(0,Math.min(4.5,4.5*(-23.4-x)/7));return 0;}
 const DYCUT=(()=>{const LANE=[-23.4,-20.6],MZ=[2.6,11.4];let g0=1e9,g1=-1e9,m0=1e9,m1=-1e9;
   for(let i=lots.length-1;i>=0;i--){const l=lots[i];if(l.kind!=='x')continue;const a=l.cz-l.sz/2,b=l.cz+l.sz/2;
     if(l.side===-1&&a<LANE[1]+.4&&b>LANE[0]-.4){g0=Math.min(g0,a);g1=Math.max(g1,b);lots.splice(i,1);}
@@ -1467,6 +1480,7 @@ function frame(now){try{
 /* ---------- 동연이의 골목: 옛 중앙교회 · 럭키할인마트 · 흙산 (2026-12-12) ----------
    세 곳 모두 사람이 북적이던 곳이라, 건물보다 모여 있는 유령들이 먼저 보이게 했다.
    교회와 마트는 2006·2016·2026 어느 해에서나 보이고(기억 속 모습), 흙산만 해마다 다르다. */
+let DYerr=0;
 const DY=(()=>{
   const G=new THREE.Group();common.add(G);
   const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.9},o||{}));
@@ -1531,16 +1545,17 @@ const DY=(()=>{
   tent(-31.2,-25.4,0xd8d8d4);tent(-15.2,-25.4,0x4e86c8);
   plane(3.6,.7,textTex(['교회 바자회'],512,100,'#f8f4ea','#1b1c1f','500 52px "IBM Plex Sans KR", sans-serif'),-31.2,3.15,-23.55,0,true);
   /* 사람들: 노는 아이들, 바자회 어른들, 이름 붙은 세 아이 */
-  [['최용',-16.2,-32.6],['김태은',-14.6,-31.8],['이주은',-17.6,-31.9]].forEach(([n,x,z],i)=>ghost(x,z,KID[i],n,.66,.5));
+  const FRIENDS=[['최용',-16.2,-32.6],['김태은',-14.6,-31.8],['이주은',-17.6,-31.9]].map(([n,x,z],i)=>ghost(x,z,KID[i],n,.66,.5));
   [[-15,-36.4],[-17.2,-35.6],[-13.3,-33.2],[-21,-27.5],[-23.5,-25.6],[-19.5,-24.6],[-27,-27],[-18,-29],[-20.5,-34.6],[-25,-29]].forEach(([x,z],i)=>ghost(x,z,KID[i%5],null,.6,1.6));
   [[-31,-24,'이거 얼마예요?'],[-29.8,-27.2,null],[-32.6,-27.2,null],[-15,-24,'떡 사 가세요'],[-16.6,-27.4,null],[-13.6,-26.8,null]].forEach(([x,z,t],i)=>ghost(x,z,ADULT[i%5],t,.95,.4));
 
   /* ===== 2. 럭키할인마트: 골목 오른쪽 ===== */
   const MZ=DYCUT.MZ,m0=DYCUT.m0,m1=DYCUT.m1;
   if(m0<MZ[0]-.6)houses(2.8,8.8,m0,MZ[0]-.1,false);if(m1>MZ[1]+.6)houses(2.8,8.8,MZ[1]+.1,m1,false);
-  bx(G,2.8,9.5,MZ[0],MZ[1],6.4,M(0xd9d2c4,{emissive:0x2a2722}));bx(G,2.7,9.6,MZ[0]-.1,MZ[1]+.1,.3,CONCRETE,6.4);
-  bx(G,2.76,2.8,MZ[0]+.4,MZ[1]-.4,2.6,new THREE.MeshBasicMaterial({color:0xfff0c8}));          /* 환한 가게 안 */
-  for(let i=0;i<5;i++)bx(G,2.72,2.78,MZ[0]+.5+i*1.95,MZ[0]+.62+i*1.95,2.6,METAL);
+  const MW=M(0xd9d2c4,{emissive:0x2a2722}),DZ0=6,DZ1=8; /* 속이 빈 가게: 가운데 문으로 들어갈 수 있다 */
+  bx(G,9.3,9.5,MZ[0],MZ[1],6.4,MW);bx(G,2.8,9.5,MZ[0],MZ[0]+.2,6.4,MW);bx(G,2.8,9.5,MZ[1]-.2,MZ[1],6.4,MW);
+  bx(G,2.8,3,MZ[0],DZ0,6.4,MW);bx(G,2.8,3,DZ1,MZ[1],6.4,MW);bx(G,2.8,3,DZ0,DZ1,3.6,MW,2.8);bx(G,2.8,9.5,MZ[0],MZ[1],.2,MW,2.9);bx(G,2.7,9.6,MZ[0]-.1,MZ[1]+.1,.3,CONCRETE,6.4);
+  {const GL=new THREE.MeshBasicMaterial({color:0xfff0c8});bx(G,2.76,2.8,MZ[0]+.4,DZ0-.25,2.4,GL);bx(G,2.76,2.8,DZ1+.25,MZ[1]-.4,2.4,GL);}
   const signT=textTex([],1024,180,(g,W,H)=>{g.fillStyle='#d8231f';g.fillRect(0,0,W,H);g.fillStyle='#1f9a45';g.fillRect(0,H-34,W,34);g.fillStyle='#ffd21a';g.fillRect(0,0,W,18);
     g.fillStyle='#ffd21a';g.font='700 104px "IBM Plex Sans KR", sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('럭키할인마트',W/2,H/2-6);
     g.fillStyle='#fff';g.font='500 24px "IBM Plex Sans KR", sans-serif';g.fillText('LUCKY SUPER · 야채 · 정육 · 생필품',W/2,H-17);},'#fff','');
@@ -1560,7 +1575,7 @@ const DY=(()=>{
     const tub=new THREE.Mesh(new THREE.CylinderGeometry(.32,.26,.3,14),TUB);tub.position.set(1.2,.15,z0+1.9);G.add(tub);}
   [['무 한 단 2,000',MZ[0]+1.4],['대파 세일!',MZ[0]+3.5],['배추 3포기',MZ[0]+7.7]].forEach(([t,z])=>plane(.9,.42,textTex([t],256,120,'#ffd21a','#c4161c','700 34px "IBM Plex Sans KR", sans-serif'),2.25,.62,z,-Math.PI/2,true));
   /* 장터처럼 북적이는 사람들 */
-  [[1.4,3.2,'세일해요~ 세일!'],[.8,9.6,'이거 얼마예요?'],[-.6,4.6,null],[.3,6.4,null],[-1.4,7.8,null],[1.0,11.6,null],[-.9,2.4,null],[-1.8,10.6,null],[.2,13,null]].forEach(([x,z,t],i)=>ghost(x,z,ADULT[i%5],t,.95,.5));
+  [[1.4,3.2,'오늘 파 세일이요!'],[.8,9.6,'이거 얼마예요?'],[-.6,4.6,null],[.3,6.4,null],[-1.4,7.8,null],[1.0,11.6,null],[-.9,2.4,null],[-1.8,10.6,null],[.2,13,null]].forEach(([x,z,t],i)=>ghost(x,z,ADULT[i%5],t,.95,.5));
   ghost(-.2,8.6,KID[3],null,.62,.4);ghost(.4,8.9,KID[1],null,.58,.4); /* 동생이랑 아이스크림 */
 
   /* ===== 3. 흙산: 옆 골목 끝 담벼락 너머 (해마다 다름) ===== */
@@ -1577,7 +1592,7 @@ const DY=(()=>{
      if(RH()<.5){const w=new THREE.Mesh(new THREE.PlaneGeometry(.7,.6),new THREE.MeshBasicMaterial({color:0xffe2a8}));w.position.set(x-.01,base+1.4,z+1.5);w.rotation.y=-Math.PI/2;groups[y].add(w);}}});}
 
   /* 걸어 다닐 수 있는 땅 */
-  SP.bogwang.areas.push([-34,-2.3,LANE[0],LANE[1]],[-33.8,-12.2,-30.6,LANE[0]],[-20.6,-12.2,-38,-30.6]);
+  SP.bogwang.areas.push([-34,-2.3,LANE[0],LANE[1]],[-33.8,-12.2,-30.6,LANE[0]],[-20.6,-12.2,-38,-30.6],[-32.6,-23.3,-30.9,-29.5],[2.2,3.1,6.1,7.9],[3.0,9.1,3.6,10.4]);
   const SPOTS={church:[-24,-28],mart:[-.4,15.5]};
 
   /* ===== 가까이 가면 뜨는 기억 글 ===== */
@@ -1599,14 +1614,140 @@ const DY=(()=>{
   let tick=1;
   function update(dt,t){tick+=dt;
     crowd.forEach(g=>{const bob=reduce?0:Math.sin(t*1.6+g.phase)*.08;g.floatG.position.y=.28+bob;g.gm.uniforms.uBase.value=g.root.position.y+g.floatG.position.y;
-      if(!reduce&&g.roam){const a=t*.25+g.phase;g.root.position.x=g.home[0]+Math.sin(a)*g.roam;g.root.position.z=g.home[1]+Math.sin(a*1.3)*g.roam*.6;g.face=Math.atan2(Math.cos(a),Math.cos(a*1.3)*.78)+0;}
+      if(g.chase){}else if(!reduce&&g.roam){const a=t*.25+g.phase;g.root.position.x=g.home[0]+Math.sin(a)*g.roam;g.root.position.z=g.home[1]+Math.sin(a*1.3)*g.roam*.6;g.face=Math.atan2(Math.cos(a),Math.cos(a*1.3)*.78)+0;}
       let dr=g.face-g.floatG.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));g.floatG.rotation.y+=dr*Math.min(1,dt*3);});
   }
   function zoneCheck(){
     const p=me.root.position;const z=(space==='bogwang'&&year!==1996)?ZONES.find(Z=>Z.in(p.x,p.z)):null;
     if(z!==cur||(z&&z.note&&z.note()!==shownNote))showZone(z||null);}
+  /* ===== 참여: 교회 "오늘의 행사" · 럭키슈퍼 "엄마 심부름" · 함께 있어요 ===== */
+  const $d=id=>document.getElementById(id);
+  const toastEl=$d('dyToast');let toastT=null;
+  function toast(big,small,ms){toastEl.innerHTML='<b></b><span></span>';toastEl.querySelector('b').textContent=big;toastEl.querySelector('span').textContent=small||'';
+    toastEl.hidden=false;toastEl.classList.remove('out');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.add('out'),ms||4200);}
+  function speechTex(text){const [c,g]=cv(512,128);g.font='500 38px "IBM Plex Sans KR", sans-serif';const w=Math.min(500,g.measureText(text).width+48);
+    g.fillStyle='rgba(255,250,236,.96)';g.beginPath();const x0=256-w/2;g.moveTo(x0+20,8);g.lineTo(x0+w-20,8);g.quadraticCurveTo(x0+w,8,x0+w,28);g.lineTo(x0+w,72);g.quadraticCurveTo(x0+w,92,x0+w-20,92);
+    g.lineTo(272,92);g.lineTo(256,118);g.lineTo(240,92);g.lineTo(x0+20,92);g.quadraticCurveTo(x0,92,x0,72);g.lineTo(x0,28);g.quadraticCurveTo(x0,8,x0+20,8);g.fill();
+    g.fillStyle='#26221c';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,51);return new THREE.CanvasTexture(c);}
+  function say(g,text){if(g.say){g.root.remove(g.say);g.say=null;}if(!text)return;const s=g.root.scale.x||1;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:speechTex(text),transparent:true,depthWrite:false}));sp.scale.set(3.2/s,.8/s,1);sp.position.y=3.05;g.root.add(sp);g.say=sp;}
+  /* 누를 수 있는 것들: 보이지 않는 넉넉한 상자 */
+  const HIT=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),clicks=[];
+  function clickable(x0,x1,z0,z1,h,reach,fn,y0){const b=bx(G,x0,x1,z0,z1,h,HIT,y0);b.userData.fn=fn;b.userData.reach=reach;clicks.push(b);return b;}
+  const dRay=new THREE.Raycaster(),dNdc=new THREE.Vector2();let downAt=null;
+  canvas.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY];});
+  canvas.addEventListener('pointerup',e=>{if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>8||space!=='bogwang'||year===1996)return;
+    const r=canvas.getBoundingClientRect();dNdc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);dRay.setFromCamera(dNdc,camera);
+    const h=dRay.intersectObjects(clicks,false)[0];if(!h)return;const o=h.object,p=me.root.position,c=o.position;
+    if(Math.hypot(c.x-p.x,c.z-p.z)>o.userData.reach){toast('조금 더 가까이','가까이 가서 다시 눌러 보세요',1800);return;}
+    try{o.userData.fn(o);}catch(err){diag('dy click '+err.message);}});
+  /* 날아오는 물건, 물방울, 꽃가루 */
+  const fx=[];
+  function fly(col,from){const m=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,.22),new THREE.MeshBasicMaterial({color:col}));m.position.copy(from);G.add(m);fx.push({m,k:0,kind:'fly',from:from.clone()});}
+  function burst(pos,col,n,up){for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:col,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+    s.scale.setScalar(.35);s.position.copy(pos);G.add(s);fx.push({m:s,kind:'drop',v:new THREE.Vector3(rnd(-1.6,1.6),rnd(2,up||4.5),rnd(-1.6,1.6)),life:1.2});}}
+  function chime(freqs,gap){if(!ac||!soundOn)return;try{freqs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t0=ac.currentTime+i*(gap||.7);
+    o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.18,t0+.02);g.gain.exponentialRampToValueAtTime(.0005,t0+2.4);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+2.5);});}catch(e){}}
+
+  /* --- 중앙교회: 오늘의 행사 게시판 --- */
+  {const t=textTex([],512,400,(g,W,H)=>{g.fillStyle='#f6f2e6';g.fillRect(0,0,W,H);g.fillStyle='#1b1c1f';g.fillRect(0,0,W,70);g.fillStyle='#37c46a';g.fillRect(0,70,W,8);
+     g.textAlign='center';g.textBaseline='middle';g.fillStyle='#f6f2e6';g.font='500 40px "IBM Plex Sans KR", sans-serif';g.fillText('오늘의 행사',W/2,37);
+     g.fillStyle='#1b1c1f';g.font='400 34px "IBM Plex Sans KR", sans-serif';['11:00  예배 끝, 다 같이 점심','바자회  ·  천막에서','물놀이  ·  주차장 수영장','계단 위  ·  예배당 바로 가기'].forEach((s,i)=>g.fillText(s,W/2,125+i*70));},'#fff','');
+   plane(2.6,2.03,t,-13.4,1.75,-23.9,Math.PI*.15,true);bx(G,-14.5,-14.42,-24.15,-24.07,.75,METAL);bx(G,-12.4,-12.32,-23.85,-23.77,.75,METAL);}
+  /* 바자회: 천막 탁자를 누르면 산다 */
+  const GOODS=['떡 한 봉지','머리핀','동화책','장난감 자동차','손뜨개 수세미','붕어빵'];let gi=0,bought=0;
+  [[-31.2,-25.4],[-15.2,-25.4]].forEach(([cx,cz])=>clickable(cx-1.5,cx+1.5,cz-.8,cz+.8,1.6,4.6,()=>{const it=GOODS[gi++%GOODS.length];bought++;
+    fly([0xf2c48d,0xffd2e0,0xc8f5d0,0xd7e6ff][gi%4],new THREE.Vector3(cx,1.2,cz));chime([880,1320],.12);
+    toast('샀다! '+it,bought===1?'“그 앞에 공터에서 뭔가 사람들이 많이 모여 있고 뭘 하는 그런 모습이 있었으면 좋겠다.”':'바자회에서 '+bought+'개째 샀어요');}));
+  /* 간이 수영장: 다가가거나 누르면 첨벙 */
+  const POOL=new THREE.Vector3(-16.1,.6,-35.7);let splashT=0,poolSeen=false;
+  clickable(-18.6,-13.6,-37.4,-34,1.2,5,()=>{burst(POOL,0x8fd8ff,24,5);chime([660],0);toast('첨벙!','아이들이 물을 튀기며 깔깔 웃어요',1800);});
+  /* --- 바깥 계단 위: 아이들만 아는 지름길 --- */
+  let stairSeen=false;const doorGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xfff0c0,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));
+  doorGlow.scale.set(2.4,3.4,1);doorGlow.position.set(-31.2,TOP+1.2,-30.7);G.add(doorGlow);
+  /* --- 11시 종소리 → 친구들이 다가와 말을 건다 --- */
+  let bellDone=false,bellAt=0,lunch=false;
+  function bell(){bellDone=true;chime([523,392,523,392,523],.9);toast('땡— 땡— 열한 시','예배가 끝났어요. 친구들이 공터로 나와요',4200);
+    setTimeout(()=>{FRIENDS.forEach((g,i)=>{g.chase=true;g.off=[[-1.3,1.1],[1.3,1.1],[0,1.8]][i];});},1800);}
+
+  /* --- 럭키슈퍼: 엄마 심부름 --- */
+  const errand={mu:0,pa:0,ice:0,paid:false,given:false};const errEl=$d('dyErrand');
+  function drawErrand(){const ck=(n,m)=>n>=m?'✓':n+'/'+m;
+    errEl.innerHTML='<b>엄마 심부름</b><p>무 1개 <i>'+ck(errand.mu,1)+'</i></p><p>파 한 단 <i>'+ck(errand.pa,1)+'</i></p><p>아이스크림 2개 <small>(하나는 동생 거)</small> <i>'+ck(errand.ice,2)+'</i></p>'+
+      (errand.paid?'<p class="done">심부름 끝!</p>':'<p class="how">가게 앞 채소를 누르고, 안의 냉동고에서 아이스크림을 꺼내 계산대에서 계산해요</p>');}
+  function giveErrand(){if(errand.given)return;errand.given=true;drawErrand();errEl.hidden=false;toast('엄마 심부름 쪽지를 받았어요','“엄마나 이제 아빠 심부름을 받고 혼자서 이제 막 뭐 사러 가고.”',4500);}
+  const crateZ=k=>MZ[0]+.5+k*2.15;
+  [0,3].forEach(k=>clickable(1.4,2.7,crateZ(k),crateZ(k)+1.7,.9,3.6,()=>{giveErrand();if(errand.mu>=1){toast('무는 하나면 돼요','',1400);return;}errand.mu=1;fly(0xf2efe6,new THREE.Vector3(2,.4,crateZ(k)+.8));chime([988],0);toast('무 한 개 담았어요','',1500);drawErrand();}));
+  clickable(1.4,2.7,crateZ(1),crateZ(1)+1.7,.9,3.6,()=>{giveErrand();if(errand.pa>=1){toast('파도 벌써 담았어요','',1400);return;}errand.pa=1;fly(0x8fd46a,new THREE.Vector3(2,.4,crateZ(1)+.8));chime([988],0);toast('파 한 단 담았어요','“오늘 파 세일이요!”',1800);drawErrand();});
+  clickable(1.4,2.7,crateZ(2),crateZ(2)+1.7,.9,3.6,()=>{giveErrand();toast('배추는 심부름에 없어요','쪽지를 다시 봐요',1500);});
+  /* 가게 안: 선반, 냉동고, 계산대 */
+  const FLOOR=M(0xb9b6ac);bx(G,3,9.3,MZ[0]+.2,MZ[1]-.2,.02,FLOOR);
+  const PROD=[0xd8231f,0xffd21a,0x1f9a45,0x4e86c8,0xf2efe6,0xf08a3c];
+  [[MZ[0]+.25,MZ[0]+.85],[MZ[1]-.85,MZ[1]-.25]].forEach(([z0,z1])=>{bx(G,4,8.9,z0,z1,1.9,METAL);for(let s=0;s<3;s++)for(let i=0;i<12;i++)bx(G,4.1+i*.4,4.4+i*.4,z0+.1,z1-.1,.38,M(PROD[(i+s*5)%6]),.35+s*.55);});
+  bx(G,8.3,9.25,4.6,9.4,.95,M(0xf4f6f8,{emissive:0x1a1e22}));bx(G,8.35,9.2,4.7,9.3,.04,new THREE.MeshBasicMaterial({color:0x9fdcff,transparent:true,opacity:.8}),.95);
+  plane(1.6,.4,textTex(['아이스크림'],512,128,'#1f6fd0','#fff','600 60px "IBM Plex Sans KR", sans-serif'),8.28,1.3,7,-Math.PI/2,true);
+  bx(G,3.4,4.5,8.7,10,1.05,M(0x6b5240));bx(G,3.6,4,9.4,9.8,.35,M(0x222326),1.05);
+  plane(1,.3,textTex(['계산대'],256,76,'#ffd21a','#c4161c','700 44px "IBM Plex Sans KR", sans-serif'),3.38,.8,9.35,-Math.PI/2,true);
+  clickable(8.1,9.3,4.6,9.4,1.6,3,()=>{giveErrand();if(errand.ice>=2){toast('아이스크림은 두 개면 돼요','',1400);return;}errand.ice++;fly(0x9fdcff,new THREE.Vector3(8.7,1.2,7));chime([1175],0);
+    toast(errand.ice===1?'아이스크림 하나':'아이스크림 하나 더 — 동생 거','',1700);drawErrand();});
+  let sib=null;
+  clickable(3.3,4.6,8.6,10.1,1.6,3,()=>{giveErrand();if(errand.paid){toast('계산 끝났어요','',1200);return;}
+    if(errand.mu<1||errand.pa<1||errand.ice<2){toast('아직 덜 담았어요','쪽지를 확인해 봐요',1600);return;}
+    errand.paid=true;drawErrand();chime([784,988,1175,1568],.16);burst(new THREE.Vector3(me.root.position.x,2,me.root.position.z),0xffd21a,30,4);
+    toast('심부름 완료!','“동생이랑 가서 뭐 아이스크림 하나씩 사 먹는…”',5200);
+    if(!sib){sib=ghost(me.root.position.x+.8,me.root.position.z+.8,KID[1],'동생',.55,0);sib.chase=true;sib.off=[.9,.9];sib.follow=true;say(sib,'아이스크림!');setTimeout(()=>say(sib,null),5000);}});
+  /* 오늘의 세일 배너 */
+  plane(.8,2.2,textTex(['오늘의','세일','','대파','한 단','1,000원'],256,700,'#ffd21a','#c4161c','700 48px "IBM Plex Sans KR", sans-serif'),2.3,1.25,5.4,-Math.PI/2,true);
+  bx(G,2.38,2.44,5.0,5.06,2.4,METAL);
+
+  /* --- 함께 있어요: 가까운 실시간 유령과 빛으로 잇기 --- */
+  const thread=new THREE.Group();scene.add(thread);const beads=[];
+  for(let i=0;i<14;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xffe6a8,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.8}));s.scale.setScalar(.45);thread.add(s);beads.push(s);}
+  thread.visible=false;const togEl=$d('dyTogether');
+
+  function play(dt,t){
+    const p=me.root.position,inB=space==='bogwang'&&year!==1996;if(me.label)me.label.visible=!fpv;
+    /* 친구 유령이 다가와 옆에 선다 */
+    crowd.forEach(g=>{if(!g.chase)return;const tx=p.x+g.off[0],tz=p.z+g.off[1],gp=g.root.position,dx=tx-gp.x,dz=tz-gp.z,d=Math.hypot(dx,dz);
+      if(d>.05){const s=Math.min(d,(d>4?4:2.2)*dt);gp.x+=dx/d*s;gp.z+=dz/d*s;g.face=Math.atan2(dx,dz);}else g.face=Math.atan2(p.x-gp.x,p.z-gp.z);
+      gp.y=p.y;});
+    if(bellDone&&!lunch&&FRIENDS.every(g=>Math.hypot(g.root.position.x-p.x,g.root.position.z-p.z)<2.6)){lunch=true;say(FRIENDS[0],'같이 점심 먹으러 갈래?');
+      setTimeout(()=>say(FRIENDS[2],'세네 시까지 놀자!'),2600);
+      toast('“같이 점심 먹으러 갈래?”','“그 친구들 만나는 게 이제 기대되고 그랬거든요. 놀이터 같은 느낌도 있었어서.”',6500);}
+    /* 효과 */
+    for(let i=fx.length-1;i>=0;i--){const f=fx[i];
+      if(f.kind==='fly'){f.k+=dt*1.4;const k=Math.min(1,f.k),to=new THREE.Vector3(p.x,p.y+1.2,p.z);f.m.position.lerpVectors(f.from,to,k);f.m.position.y+=Math.sin(Math.PI*k)*1.5;f.m.rotation.y+=dt*6;
+        if(k>=1){G.remove(f.m);fx.splice(i,1);}}
+      else{f.life-=dt;f.v.y-=9*dt;f.m.position.addScaledVector(f.v,dt);f.m.material.opacity=Math.max(0,f.life/1.2);if(f.life<=0||f.m.position.y<0){G.remove(f.m);f.m.material.dispose();fx.splice(i,1);}}}
+    if(!inB){thread.visible=false;togEl.hidden=true;return;}
+    /* 수영장 */
+    const dp=Math.hypot(p.x-POOL.x,p.z-POOL.z);
+    if(dp<4.2){splashT-=dt;if(splashT<=0){splashT=.18;burst(new THREE.Vector3(POOL.x+rnd(-2,2),.6,POOL.z+rnd(-1.4,1.4)),0x8fd8ff,3,3.5);}
+      if(!poolSeen){poolSeen=true;chime([660,880],.1);toast('첨벙첨벙, 물놀이','“조그마한 이제 막 수영장 같은 거 만들어서 애들 물놀이도 하게 하고…”',5000);}}
+    crowd.forEach(g=>{if(g.root.scale.x<.7&&!g.chase&&Math.hypot(g.root.position.x-POOL.x,g.root.position.z-POOL.z)<5)g.floatG.position.y+=Math.abs(Math.sin(t*6+g.phase))*.35;});
+    /* 계단 위 */
+    const onTop=p.y>3.6&&p.x<-29.6;doorGlow.material.opacity+=((onTop?.9:0)-doorGlow.material.opacity)*Math.min(1,dt*3);
+    if(onTop&&!stairSeen){stairSeen=true;chime([523,659,784],.2);
+      toast('아이들만 아는 지름길','“건물 바깥에 있는 계단도 있었거든요… 그걸로 들어가면은 바로 그 본 예배당으로 바로 이어지는 계단이 있었어요. 밖에서 갈 수 있는.”',7000);}
+    /* 교회에 들어서면 잠시 뒤 종 */
+    const inChurch=p.x<-8.6&&p.z<-13&&p.x>-35;
+    if(inChurch&&!bellDone){bellAt+=dt;if(bellAt>3)bell();}
+    if(!inChurch&&bellDone){FRIENDS.forEach(g=>{if(g.chase){g.chase=false;}});}
+    if(inChurch&&bellDone&&!FRIENDS[0].chase)FRIENDS.forEach((g,i)=>{g.chase=true;g.off=g.off||[[-1.3,1.1],[1.3,1.1],[0,1.8]][i];});
+    /* 마트 */
+    const nearMart=Math.abs(p.x)<2.6&&p.z>0&&p.z<14.5,inMart=p.x>3&&p.x<9.4&&p.z>MZ[0]&&p.z<MZ[1];
+    if((nearMart||inMart)&&!errand.given)giveErrand();
+    errEl.hidden=!(errand.given&&(nearMart||inMart));
+    if(inMart&&!fpv){setView(true);autoFpv=true;yaw=-Math.PI/2;}else if(!inMart&&autoFpv){setView(false);autoFpv=false;}
+    /* 함께 있어요 */
+    let best=null,bd=9;remotes.forEach(r=>{const q=r.g.root.position,d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;best=r;}});
+    if(best){thread.visible=true;const q=best.g.root.position;beads.forEach((b,i)=>{const k=(i+.5)/beads.length;b.position.set(p.x+(q.x-p.x)*k,1.3+p.y+(q.y-p.y)*k+Math.sin(Math.PI*k)*.6,p.z+(q.z-p.z)*k);
+      b.material.opacity=.45+.45*Math.sin(t*4-i*.6);});togEl.textContent='함께 있어요 · '+(best.n||'방문자');togEl.hidden=false;}
+    else{thread.visible=false;togEl.hidden=true;}
+  }
+  let autoFpv=false;
   setInterval(()=>{try{zoneCheck();}catch(e){diag('dy '+e.message);}},300);
-  return {update,SPOTS};
+  return {update:(dt,t)=>{try{update(dt,t);play(dt,t);}catch(e){if(!DYerr){DYerr=1;diag('dy '+e.message);console.warn(e);}}},SPOTS};
 })();
 
 /* ---------- 초대하기 ---------- */
