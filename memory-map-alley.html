@@ -1861,6 +1861,10 @@ const DY=(()=>{
   }
   let autoFpv=false,hallSeen=false,cartSeen=false;
   setInterval(()=>{try{zoneCheck();}catch(e){diag('dy '+e.message);}},300);
+  /* 점검용: 주소에 ?dytest가 있을 때만 */
+  if(/[?&]dytest/.test(location.search))window.__dy={me,camera,clicks,errand,FRIENDS,cart,cartN:()=>cartN,toast:()=>toastEl.textContent,fpv:()=>fpv,yaw:()=>yaw,
+    bell:()=>bellDone,lunch:()=>lunch,err:()=>DYerr,proj(o){const v=o.getWorldPosition(new THREE.Vector3()).project(camera);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight,v.z];},
+    setPos(x,y,z){me.root.position.set(x,y,z);me.target=null;}};
   return {update:(dt,t)=>{try{update(dt,t);play(dt,t);}catch(e){if(!DYerr){DYerr=1;diag('dy '+e.message);console.warn(e);}}},SPOTS};
 })();
 
@@ -1887,7 +1891,7 @@ const DY=(()=>{
   const sp=DY.SPOTS[INV.place];
   if(sp){me.root.position.set(sp[0],0,sp[1]);me.target=null;yaw=INV.place==='church'?Math.PI/4:0;first=true;}
   if(INV.to||INV.place){const b=$i('inviteBanner');
-    b.querySelector('b').textContent=INV.from?INV.from+'님이 당신을 이 골목으로 초대했어요':'이 골목으로 초대받았어요';
+    b.querySelector('b').textContent=INV.from?INV.from+'님이 당신을 이 골목으로 초대했어요':INV.to?INV.to+'님, 다시 이 골목에 왔어요':'이 골목으로 초대받았어요';
     b.querySelector('span').textContent=(INV.place==='mart'?'럭키할인마트 앞':INV.place==='church'?'옛 중앙교회 공터':'보광동 골목')+'에서 시작해요'+(INV.to?' · 머리 위 이름표: '+INV.to:'');
     b.hidden=false;const close=()=>{b.classList.add('out');setTimeout(()=>b.hidden=true,900);};b.addEventListener('click',close);setTimeout(close,9000);}
 })();
