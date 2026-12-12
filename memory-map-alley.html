@@ -161,6 +161,25 @@ body{background:var(--fog);color:var(--ink);font-family:var(--f-ui);font-weight:
 @media (prefers-reduced-motion:reduce){.intro,.introBtns{transition:none}.introLine{animation:none;opacity:.92}}
 #fade span{position:absolute;left:0;right:0;top:50%;text-align:center;font-family:var(--f-mono);font-size:12px;color:var(--dim);letter-spacing:.04em}
 @media (prefers-reduced-motion:reduce){.intro{transition:none}}
+/* 동연이의 골목: 초대하기, 초대 문구, 가까이 가면 뜨는 기억 글 */
+.invBtn{color:var(--ghost);border-color:rgba(244,231,196,.4)}
+.invSheet{align-self:center}
+.invSheet [hidden],.invBanner[hidden]{display:none!important}
+#invOut{display:grid;gap:10px}
+.invSheet label{display:grid;gap:6px;font-size:13px;color:var(--dim)}
+.invSheet input,.invSheet select{font:inherit;font-size:15px;color:var(--ink);background:#15171b;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.invRow{display:flex;gap:8px}.invRow input{flex:1;min-width:0;font-size:12px!important;font-family:var(--f-mono)}
+.invSheet .err{color:#ff9b8f;font-size:13px;margin:0;min-height:1em}
+.invBanner{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:40;max-width:min(92vw,520px);text-align:center;cursor:pointer;
+  background:rgba(23,25,29,.78);border:1px solid rgba(244,231,196,.35);border-radius:16px;padding:16px 22px;display:grid;gap:6px;backdrop-filter:blur(8px);box-shadow:0 0 40px rgba(244,231,196,.15);transition:opacity .9s;word-break:keep-all}
+.invBanner b{font-weight:400;font-size:18px;color:var(--ghost)}.invBanner span{font-size:12.5px;color:var(--dim)}.invBanner.out{opacity:0}
+.dyMem{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(52px + env(safe-area-inset-bottom,0px));z-index:5;max-width:min(380px,calc(100vw - 120px));pointer-events:none;
+  background:rgba(23,25,29,.7);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:7px;backdrop-filter:blur(8px);opacity:0;transform:translateY(8px);transition:opacity .8s,transform .8s;word-break:keep-all}
+.dyMem.on{opacity:1;transform:none}
+.dyMem b{font-weight:500;font-size:16px;color:var(--ghost)}.dyMem small{font-size:11.5px;color:var(--dim);margin-top:-4px}
+.dyMem p{margin:0;font-size:14px;line-height:1.55;color:var(--ink);opacity:0;animation:lineIn 1.6s ease forwards}
+.dyMem em{font-style:normal;font-size:12px;color:var(--dim);border-top:1px solid var(--line);padding-top:7px}
+@media (prefers-reduced-motion:reduce){.dyMem p{animation:none;opacity:.92}}
 </style>
 
 <div id="fade" aria-hidden="true"><span id="fadeNote"></span></div>
@@ -187,6 +206,7 @@ body{background:var(--fog);color:var(--ink);font-family:var(--f-ui);font-weight:
     </div><span class="pmeta"><span id="placeYear">2026</span> · <span id="memCount">기억 3</span></span><span class="quiet"><em id="placeNote">철거를 앞둔 골목</em><span id="verNote">버전 42</span><span id="loadNote"></span></span></div>
   <div class="right">
     <div class="here" title="예시 방문자 3명 포함"><i></i>함께 있는 사람 <b id="count">4</b></div>
+    <button class="sound invBtn" id="inviteBtn" type="button">초대하기</button>
     <button class="sound" id="viewBtn" type="button" aria-pressed="false" title="V 키로도 바꿀 수 있어요"><span id="viewLabel">시점: 뒤에서</span></button>
     <button class="sound" id="sound" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="soundWave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span id="soundLabel">소리 켜기</span></button>
   </div>
@@ -219,6 +239,23 @@ body{background:var(--fog);color:var(--ink);font-family:var(--f-ui);font-weight:
     <div class="btns"><button type="button" class="btn" id="fCancel">닫기</button><button type="submit" class="btn primary" id="fSubmit">기억 남기기</button></div>
   </form>
 </div>
+<div class="scrim" id="inviteScrim" hidden>
+  <div class="sheet invSheet" role="dialog" aria-labelledby="invTitle">
+    <h2 id="invTitle">이 골목으로 초대하기</h2>
+    <p class="sub" style="margin:0;font-size:13px;color:var(--dim)">같은 시간에 링크로 들어온 두 사람은 서로의 유령과 이름표를 볼 수 있어요.</p>
+    <label for="invFrom">초대하는 사람<input id="invFrom" maxlength="12" placeholder="예: 동연"></label>
+    <label for="invTo">초대받는 사람<input id="invTo" maxlength="12" placeholder="예: 최용"></label>
+    <label for="invPlace">어디서 만날까요<select id="invPlace"><option value="church">옛 중앙교회 공터</option><option value="mart">럭키할인마트 앞</option></select></label>
+    <p class="err" id="invErr" role="alert"></p>
+    <div id="invOut" hidden>
+      <label>초대 링크<span class="invRow"><input id="invLink" readonly><button class="btn primary" id="invCopy" type="button">복사</button></span></label>
+      <label id="invMineRow">내 링크 (내 이름표를 달고 같은 곳에서 시작)<span class="invRow"><input id="invMine" readonly><button class="btn" id="invCopyMine" type="button">복사</button></span></label>
+    </div>
+    <div class="btns" style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="invClose" type="button">닫기</button><button class="btn primary" id="invMake" type="button">링크 만들기</button></div>
+  </div>
+</div>
+<div class="invBanner" id="inviteBanner" hidden role="status"><b></b><span></span></div>
+<div class="dyMem" id="dyMem" aria-live="polite"></div>
 <nav class="years" aria-label="연도 고르기">
   <small>연도</small>
   <button type="button" id="y2026" data-year="2026" aria-pressed="true">2026</button>
@@ -251,6 +288,9 @@ body{background:var(--fog);color:var(--ink);font-family:var(--f-ui);font-weight:
    The key below is Supabase's public "anon" key; what it may do is limited by the rules set up in Supabase. */
 const SB_URL='https://novqukfeoowwdcbbylzm.supabase.co',SB_KEY='sb_publishable_0K8WL9RmjUTzMNpcptbyww_odjT9jFV';
 const SB_BUCKET='memory-files';
+/* 초대 링크: ?from=동연&to=최용&place=church */
+const INV=(()=>{const q=new URLSearchParams(location.search),c=v=>(v||'').trim().slice(0,12);const pl=q.get('place');
+  return {from:c(q.get('from')),to:c(q.get('to')),place:pl==='church'||pl==='mart'?pl:''};})();
 const inClaude=!!(window.claude&&window.claude.use);
 const sb=!inClaude&&SB_URL&&SB_KEY&&window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
 function blobUrl(id){return sb?SB_URL+'/storage/v1/object/public/'+SB_BUCKET+'/'+id:'/_blob/'+id;}
@@ -412,6 +452,12 @@ function rowZ(side,z0,z1){let z=z0;while(z<z1-1){const w=Math.min(rr(4,7.5),z1-z
 function rowX(cz,x0,x1){let x=x0;while(x<x1-1){const w=Math.min(rr(4,7),x1-x);lots.push({kind:'z',nz:Math.sign(-10.2-cz),cx:x+w/2,cz,sx:w-.15,sz:6,r1:R(),r2:R(),r3:R(),r4:R()});x+=w;}}
 rowZ(-1,-42,42);rowZ(1,-42,-12.5);rowZ(1,-7.9,42);rowX(-15.5,8.8,20);rowX(-4.9,8.8,20);
 const endCaps=[{cx:21.5,cz:-10.2,sx:3,sz:10,h:7},{cx:0,cz:-45,sx:12,sz:4,h:9},{cx:0,cz:45,sx:12,sz:4,h:9}];
+/* 동연이의 골목: 교회 골목과 럭키할인마트 자리를 비우고, 흙산 쪽 막힌 벽은 낮은 담으로 */
+const DYCUT=(()=>{const LANE=[-23.4,-20.6],MZ=[2.6,11.4];let g0=1e9,g1=-1e9,m0=1e9,m1=-1e9;
+  for(let i=lots.length-1;i>=0;i--){const l=lots[i];if(l.kind!=='x')continue;const a=l.cz-l.sz/2,b=l.cz+l.sz/2;
+    if(l.side===-1&&a<LANE[1]+.4&&b>LANE[0]-.4){g0=Math.min(g0,a);g1=Math.max(g1,b);lots.splice(i,1);}
+    else if(l.side===1&&a<MZ[1]&&b>MZ[0]){m0=Math.min(m0,a);m1=Math.max(m1,b);lots.splice(i,1);}}
+  endCaps[0].h=1.9;return {LANE,MZ,g0,g1,m0,m1};})();
 
 /* put something flat on the side of a lot that faces the alley */
 function onFace(obj,lot,u,y,out){
@@ -1078,7 +1124,7 @@ const countEl=document.getElementById('count'),hereEl=document.querySelector('.h
 function pickShard(y){const n={};if(room)room.peers().forEach(p=>{if(p.sameTab||p.kind!=='viewer')return;const pr=p.presence||{};
   if(pr.y===y&&(pr.sp||'bogwang')===space&&Number.isInteger(pr.s))n[pr.s]=(n[pr.s]||0)+1;});let s=1;while((n[s]||0)>=ROOM_SIZE-1)s++;return s;}
 function sendPresence(force){if(!room)return;const p=me.root.position;
-  const st={sp:space,h:+p.y.toFixed(2),x:+p.x.toFixed(2),z:+p.z.toFixed(2),f:+me.floatG.rotation.y.toFixed(2),y:year,s:myShard,t:myTint,k:seat?1:0};
+  const st={sp:space,h:+p.y.toFixed(2),x:+p.x.toFixed(2),z:+p.z.toFixed(2),f:+me.floatG.rotation.y.toFixed(2),y:year,s:myShard,t:myTint,k:seat?1:0,n:INV.to||undefined};
   const key=JSON.stringify(st);const now=performance.now();if(!force&&(key===lastKey||now-lastSent<100))return;
   lastKey=key;lastSent=now;room.presence(st).catch(()=>{});}
 function placeLabel(){document.getElementById('placeYear').textContent=year;
@@ -1101,7 +1147,8 @@ function updatePeers(dt){
       seen.add(p.peer);here++;
       let r=remotes.get(p.peer);
       const tint=TINTS.includes(pr.t)?pr.t:TINTS[1];
-      if(!r){const g=makeGhost(tint,null);const [cx,cz]=clampToArea(pr.x,pr.z);g.root.position.set(cx,0,cz);r={g,peer:p.peer,by:p.by};remotes.set(p.peer,r);resolveName(r,p.by);}
+      if(!r){const g=makeGhost(tint,null);const [cx,cz]=clampToArea(pr.x,pr.z);g.root.position.set(cx,0,cz);r={g,peer:p.peer,by:p.by};remotes.set(p.peer,r);if(!pr.n)resolveName(r,p.by);}
+      if(typeof pr.n==='string'&&pr.n&&r.n!==pr.n.slice(0,12)){r.n=pr.n.slice(0,12);setGhostLabel(r.g,r.n);}
       const [tx,tz]=clampToArea(pr.x,pr.z);const gp=r.g.root.position;
       gp.x+=(tx-gp.x)*Math.min(1,dt*8);gp.z+=(tz-gp.z)*Math.min(1,dt*8);gp.y=pr.k===1&&num(pr.h)?pr.h:floorAt(gp.x,gp.z);if(num(pr.f))r.g.face=pr.f;});
     [...remotes.keys()].forEach(id=>{if(!seen.has(id))dropRemote(id);});
@@ -1407,7 +1454,7 @@ function frame(now){try{
     const s=1+(reduce?0:Math.sin(t*2.1+g.phase)*.025);g.bubble.scale.set(s,1/s,s);});
   bubbleMats.forEach(m=>m.uniforms.uTime.value=t);
   if(trans)runTransition(now);
-  updateCaps(dt,now);updateFx(dt,now);updateReel();
+  updateCaps(dt,now);updateFx(dt,now);updateReel();DY.update(dt,t);
   /* inside the theater you see through the ghost's own eyes, like Still Here; outside the camera follows behind */
   const p=me.root.position;isIndoor=fpv||(space==='theater'&&p.z<18.4);me.floatG.visible=!isIndoor;
   if(isIndoor){const ey=seat?seat.y+.78:p.y+1.35;camPos.set(p.x,ey,p.z);look.set(p.x-Math.sin(yaw)*Math.cos(lookPitch),ey+Math.sin(lookPitch),p.z-Math.cos(yaw)*Math.cos(lookPitch));}
@@ -1417,6 +1464,179 @@ function frame(now){try{
   const mk=(now-markerT)/900;marker.material.opacity=mk<1?(1-mk)*.8:0;marker.scale.setScalar(1+mk*.6);
   if(composer)composer.render();else renderer.render(scene,camera);
   }catch(e){showErr('화면 갱신: '+(e&&e.message));}requestAnimationFrame(frame);}
+/* ---------- 동연이의 골목: 옛 중앙교회 · 럭키할인마트 · 흙산 (2026-12-12) ----------
+   세 곳 모두 사람이 북적이던 곳이라, 건물보다 모여 있는 유령들이 먼저 보이게 했다.
+   교회와 마트는 2006·2016·2026 어느 해에서나 보이고(기억 속 모습), 흙산만 해마다 다르다. */
+const DY=(()=>{
+  const G=new THREE.Group();common.add(G);
+  const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.9},o||{}));
+  const WHITE=M(0xe9e6de,{emissive:0x121210}),WHITE2=M(0xdedbd3,{emissive:0x0e0e0c}),BLACK=M(0x1b1c1f,{roughness:.6});
+  const GREENC=new THREE.MeshStandardMaterial({color:0x37c46a,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false,emissive:0x0f4a22,roughness:.4});
+  const HOUSE=[M(0x9a9184),M(0x8b8f93),M(0xa79a86),M(0x7f8588),M(0xb3a58f)];
+  function bx(P,x0,x1,z0,z1,h,mat,y0){const b=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1-x0),h,Math.abs(z1-z0)),mat);b.position.set((x0+x1)/2,(y0||0)+h/2,(z0+z1)/2);P.add(b);return b;}
+  function houses(x0,x1,z0,z1,alongX){/* 다닥다닥한 집들 */const L=alongX?x1-x0:z1-z0;let u=0,k=0;
+    while(u<L-.5){const w=Math.min(L-u,2.6+((k*7919)%5)*.5),h=3.2+((k*104729)%7)*.45,mat=HOUSE[k%HOUSE.length];
+      if(alongX)bx(G,x0+u,x0+u+w-.08,z0,z1,h,mat);else bx(G,x0,x1,z0+u,z0+u+w-.08,h,mat);
+      const top=alongX?bx(G,x0+u-.05,x0+u+w-.03,z0-.05,z1+.05,.18,CONCRETE,h):bx(G,x0-.05,x1+.05,z0+u-.05,z0+u+w-.03,.18,CONCRETE,h);u+=w;k++;}}
+  function textTex(lines,W,H,bg,fg,font){const [c,g]=cv(W,H);if(typeof bg==='function')bg(g,W,H);else{g.fillStyle=bg;g.fillRect(0,0,W,H);}
+    g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font=font;lines.forEach((t,i)=>g.fillText(t,W/2,H*(i+1)/(lines.length+1)));
+    const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;}
+  function plane(w,h,tex,x,y,z,ry,basic){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),basic?new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}):new THREE.MeshStandardMaterial({map:tex,roughness:.8,side:THREE.DoubleSide}));
+    m.position.set(x,y,z);m.rotation.y=ry||0;G.add(m);return m;}
+  const crowd=[];
+  function ghost(x,z,tint,label,s,roam){const g=makeGhost(tint,null);scene.remove(g.root);G.add(g.root);g.root.position.set(x,0,z);g.root.scale.setScalar(s||1);
+    if(label){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTex(label),transparent:true,depthWrite:false}));sp.scale.set(2/(s||1)*.9,.5/(s||1)*.9,1);sp.position.y=2.3;g.root.add(sp);}
+    g.home=[x,z];g.roam=roam==null?.6:roam;g.face=rnd(-3,3);crowd.push(g);return g;}
+  const KID=[0xfff1a8,0xffd2e0,0xc8f5d0,0xd7e6ff,0xffe0bd],ADULT=[0xffe2b8,0xf5d6c8,0xe6efc4,0xe9dcc6,0xffd9a8];
+
+  /* ===== 1. 옛 중앙교회: 좁은 골목 → 갑자기 넓은 부지와 주차장 공터 ===== */
+  const LANE=DYCUT.LANE,g0=DYCUT.g0,g1=DYCUT.g1;
+  if(g0<LANE[0]-.6)houses(-8.8,-2.8,g0,LANE[0]-.1,false);if(g1>LANE[1]+.6)houses(-8.8,-2.8,LANE[1]+.1,g1,false);
+  houses(-12,-8.8,-27,LANE[0]-.1,false);houses(-12,-8.8,LANE[1]+.1,-15,false);           /* 골목 입구 양옆 */
+  houses(-12,-8.8,-38,-27.1,false);                                                       /* 공터 오른쪽 담 */
+  houses(-34,-24.3,LANE[1]+.1,-14.5,true);houses(-14.7,-12,LANE[1]+.1,-14.5,true);         /* 골목 건너편 */
+  bx(G,-34.6,-34,-38,LANE[1],2.2,CONCRETE);                                               /* 부지 왼쪽 담 */
+  /* 본당: 흰 바탕, 검정 띠, 2층 */
+  bx(G,-33,-21,-38.5,-31,9,WHITE);bx(G,-33.2,-20.8,-38.7,-30.8,.45,BLACK,9);bx(G,-33.05,-20.95,-38.55,-30.95,.22,BLACK,4.3);
+  for(let i=0;i<5;i++){bx(G,-32+i*2.1,-31.3+i*2.1,-31.03,-30.98,2.8,BLACK,5.3);}                /* 2층 예배당의 긴 창 */
+  bx(G,-28.2,-25.8,-31.03,-30.98,2.6,BLACK);                                                /* 1층 출입문 */
+  plane(4.2,.8,textTex(['중앙교회'],512,96,'#1b1c1f','#f1eee6','500 56px "IBM Plex Sans KR", sans-serif'),-27,3.6,-30.95,0,true);
+  /* 십자가 탑: 높게 솟은 */
+  bx(G,-22.6,-19.8,-32.6,-29.8,17,WHITE2);bx(G,-22.8,-19.6,-32.8,-29.6,.4,BLACK,17);
+  for(let i=0;i<4;i++)bx(G,-21.6,-20.8,-29.82,-29.78,1.6,BLACK,6+i*2.6);
+  bx(G,-21.4,-21,-31.4,-31,4.2,BLACK,17.4);bx(G,-22.4,-20,-31.4,-31,.4,BLACK,20.2);      /* 십자가 */
+  {const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xfff3d8,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35}));gl.scale.set(5,6,1);gl.position.set(-21.2,19.5,-31.2);G.add(gl);}
+  /* 바깥 계단: 땅에서 2층 예배당으로 바로, 위에는 초록 반투명 비막이 */
+  const ST0=-23.4,ST1=-30.4,TOP=4.5,N=14;
+  for(let i=0;i<N;i++){const x=ST0+(ST1-ST0)*(i+.5)/N;bx(G,x-.26,x+.26,-30.95,-29.65,TOP*(i+1)/N,CONCRETE);}
+  bx(G,-32.6,ST1,-30.95,-29.4,.25,CONCRETE,TOP-.25);bx(G,-32.6,-32.4,-30.95,-29.4,TOP,CONCRETE);   /* 층계참 */
+  bx(G,-31.8,-30.6,-31.03,-30.98,2.3,BLACK,TOP);                                             /* 2층 문 */
+  {const len=Math.hypot(ST1-ST0,TOP),rail=new THREE.Mesh(new THREE.BoxGeometry(len,.06,.06),BLACK);rail.position.set((ST0+ST1)/2,TOP/2+1,-29.6);rail.rotation.z=-Math.atan2(TOP,ST0-ST1);G.add(rail);
+   const roof=new THREE.Mesh(new THREE.BoxGeometry(len+.4,.05,2.1),GREENC);roof.position.set((ST0+ST1)/2,TOP/2+2.7,-30.2);roof.rotation.z=-Math.atan2(TOP,ST0-ST1);G.add(roof);
+   const roof2=new THREE.Mesh(new THREE.BoxGeometry(2.4,.05,2.1),GREENC);roof2.position.set(-31.5,TOP+2.5,-30.2);G.add(roof2);
+   for(let i=0;i<=3;i++){const x=ST0+(ST1-ST0)*i/3,yt=TOP*i/3+2.7;bx(G,x-.04,x+.04,-29.24,-29.16,yt,BLACK);}bx(G,-32.54,-32.46,-29.24,-29.16,TOP+2.5,BLACK);}
+  /* 별관: 본당 건너편 골목의 흰 건물 */
+  bx(G,-24.2,-14.8,LANE[1]+.15,-13.2,7.2,WHITE);bx(G,-24.4,-14.6,LANE[1]+.05,-13,.35,BLACK,7.2);bx(G,-24.25,-14.75,LANE[1]+.1,-13.15,.18,BLACK,3.5);
+  for(let i=0;i<4;i++){bx(G,-23.2+i*2.3,-22+i*2.3,LANE[1]+.08,LANE[1]+.12,1.2,BLACK,4.6);bx(G,-23.2+i*2.3,-22+i*2.3,LANE[1]+.08,LANE[1]+.12,1.1,BLACK,1.6);}
+  plane(3.4,.62,textTex(['별관 · 초·중·고등부'],512,96,'#1b1c1f','#f1eee6','400 40px "IBM Plex Sans KR", sans-serif'),-19.5,3.05,LANE[1]+.2,Math.PI,true);
+  /* 주차장 공터: 주차선, 간이 수영장, 바자회 천막 */
+  const LINE=new THREE.MeshBasicMaterial({color:0xdcd8cc});
+  bx(G,-33.8,-12.2,-38,LANE[0],.015,M(0x55565a,{roughness:1}));
+  for(let i=0;i<6;i++){bx(G,-33+i*2.6,-32.9+i*2.6,-28.6,-25.4,.03,LINE);}
+  bx(G,-18.6,-13.6,-37.4,-34,.55,M(0x3f8fd6,{emissive:0x0a2a4a}));bx(G,-18.3,-13.9,-37.1,-34.3,.03,new THREE.MeshBasicMaterial({color:0x8fd8ff,transparent:true,opacity:.85}),.55);
+  function tent(cx,cz,col){const C=M(col,{side:THREE.DoubleSide});const r=new THREE.Mesh(new THREE.ConeGeometry(2.4,1.1,4),C);r.rotation.y=Math.PI/4;r.position.set(cx,3,cz);G.add(r);
+    for(const sx of[-1,1])for(const sz of[-1,1])bx(G,cx+sx*1.65-.04,cx+sx*1.65+.04,cz+sz*1.65-.04,cz+sz*1.65+.04,2.45,METAL);
+    bx(G,cx-1.3,cx+1.3,cz-.5,cz+.5,.08,M(0xece6d8),.8);bx(G,cx-1.2,cx-1.1,cz-.4,cz+.4,.8,METAL);bx(G,cx+1.1,cx+1.2,cz-.4,cz+.4,.8,METAL);
+    for(let i=0;i<5;i++)bx(G,cx-1.1+i*.5,cx-.8+i*.5,cz-.3,cz+.2,.22,HOUSE[i%5],.88);}
+  tent(-31.2,-25.4,0xd8d8d4);tent(-15.2,-25.4,0x4e86c8);
+  plane(3.6,.7,textTex(['교회 바자회'],512,100,'#f8f4ea','#1b1c1f','500 52px "IBM Plex Sans KR", sans-serif'),-31.2,3.15,-23.55,0,true);
+  /* 사람들: 노는 아이들, 바자회 어른들, 이름 붙은 세 아이 */
+  [['최용',-16.2,-32.6],['김태은',-14.6,-31.8],['이주은',-17.6,-31.9]].forEach(([n,x,z],i)=>ghost(x,z,KID[i],n,.66,.5));
+  [[-15,-36.4],[-17.2,-35.6],[-13.3,-33.2],[-21,-27.5],[-23.5,-25.6],[-19.5,-24.6],[-27,-27],[-18,-29],[-20.5,-34.6],[-25,-29]].forEach(([x,z],i)=>ghost(x,z,KID[i%5],null,.6,1.6));
+  [[-31,-24,'이거 얼마예요?'],[-29.8,-27.2,null],[-32.6,-27.2,null],[-15,-24,'떡 사 가세요'],[-16.6,-27.4,null],[-13.6,-26.8,null]].forEach(([x,z,t],i)=>ghost(x,z,ADULT[i%5],t,.95,.4));
+
+  /* ===== 2. 럭키할인마트: 골목 오른쪽 ===== */
+  const MZ=DYCUT.MZ,m0=DYCUT.m0,m1=DYCUT.m1;
+  if(m0<MZ[0]-.6)houses(2.8,8.8,m0,MZ[0]-.1,false);if(m1>MZ[1]+.6)houses(2.8,8.8,MZ[1]+.1,m1,false);
+  bx(G,2.8,9.5,MZ[0],MZ[1],6.4,M(0xd9d2c4,{emissive:0x2a2722}));bx(G,2.7,9.6,MZ[0]-.1,MZ[1]+.1,.3,CONCRETE,6.4);
+  bx(G,2.76,2.8,MZ[0]+.4,MZ[1]-.4,2.6,new THREE.MeshBasicMaterial({color:0xfff0c8}));          /* 환한 가게 안 */
+  for(let i=0;i<5;i++)bx(G,2.72,2.78,MZ[0]+.5+i*1.95,MZ[0]+.62+i*1.95,2.6,METAL);
+  const signT=textTex([],1024,180,(g,W,H)=>{g.fillStyle='#d8231f';g.fillRect(0,0,W,H);g.fillStyle='#1f9a45';g.fillRect(0,H-34,W,34);g.fillStyle='#ffd21a';g.fillRect(0,0,W,18);
+    g.fillStyle='#ffd21a';g.font='700 104px "IBM Plex Sans KR", sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('럭키할인마트',W/2,H/2-6);
+    g.fillStyle='#fff';g.font='500 24px "IBM Plex Sans KR", sans-serif';g.fillText('LUCKY SUPER · 야채 · 정육 · 생필품',W/2,H-17);},'#fff','');
+  plane(8.4,1.48,signT,2.7,3.55,(MZ[0]+MZ[1])/2,-Math.PI/2,true);
+  /* 줄무늬 차양 */
+  {const [c,g]=cv(32,256);for(let i=0;i<16;i++){g.fillStyle=['#d8231f','#f6f1e4','#1f9a45','#f6f1e4'][i%4];g.fillRect(0,i*16,32,16);}
+   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+   const aw=new THREE.Mesh(new THREE.BoxGeometry(1.7,.05,8.6),new THREE.MeshStandardMaterial({map:t,roughness:.8,emissive:0x222222}));aw.position.set(2.0,2.62,(MZ[0]+MZ[1])/2);aw.rotation.z=.3;G.add(aw);}
+  /* 가게 앞 바닥: 무, 파, 배추, 빨간 고무대야 */
+  const RAD=M(0xf2efe6),LEAF=M(0x3d9a3a,{emissive:0x0c2a0c}),ONION=M(0x8fd46a),CAB=M(0x9bd06f,{flatShading:true}),TUB=M(0xc8312a);
+  const radish=new THREE.CylinderGeometry(.07,.04,.5,8),onion=new THREE.CylinderGeometry(.025,.025,.9,5),cab=new THREE.IcosahedronGeometry(.2,0);
+  for(let k=0;k<4;k++){const z0=MZ[0]+.5+k*2.15;bx(G,1.45,2.6,z0,z0+1.7,.18,M(0x5a4634));
+    for(let j=0;j<9;j++){const x=1.6+(j%3)*.38,z=z0+.25+((j/3)|0)*.55;
+      if(k%3===0){const r=new THREE.Mesh(radish,RAD);r.rotation.z=Math.PI/2;r.position.set(x,.26,z);G.add(r);const l=new THREE.Mesh(cab,LEAF);l.scale.set(.6,.5,.6);l.position.set(x-.3,.28,z);G.add(l);}
+      else if(k%3===1){for(let q=0;q<4;q++){const o=new THREE.Mesh(onion,q<2?ONION:RAD);o.rotation.x=Math.PI/2;o.position.set(x+q*.04,.24+(q%2)*.04,z);G.add(o);}}
+      else{const c=new THREE.Mesh(cab,CAB);c.position.set(x,.36,z);G.add(c);}}
+    const tub=new THREE.Mesh(new THREE.CylinderGeometry(.32,.26,.3,14),TUB);tub.position.set(1.2,.15,z0+1.9);G.add(tub);}
+  [['무 한 단 2,000',MZ[0]+1.4],['대파 세일!',MZ[0]+3.5],['배추 3포기',MZ[0]+7.7]].forEach(([t,z])=>plane(.9,.42,textTex([t],256,120,'#ffd21a','#c4161c','700 34px "IBM Plex Sans KR", sans-serif'),2.25,.62,z,-Math.PI/2,true));
+  /* 장터처럼 북적이는 사람들 */
+  [[1.4,3.2,'세일해요~ 세일!'],[.8,9.6,'이거 얼마예요?'],[-.6,4.6,null],[.3,6.4,null],[-1.4,7.8,null],[1.0,11.6,null],[-.9,2.4,null],[-1.8,10.6,null],[.2,13,null]].forEach(([x,z,t],i)=>ghost(x,z,ADULT[i%5],t,.95,.5));
+  ghost(-.2,8.6,KID[3],null,.62,.4);ghost(.4,8.9,KID[1],null,.58,.4); /* 동생이랑 아이스크림 */
+
+  /* ===== 3. 흙산: 옆 골목 끝 담벼락 너머 (해마다 다름) ===== */
+  {const DIRT=new THREE.MeshStandardMaterial({color:0x7d5f42,roughness:1,flatShading:true}),NET=new THREE.MeshStandardMaterial({color:0x2d4a33,roughness:1,flatShading:true,side:THREE.DoubleSide});
+   const m=new THREE.Mesh(new THREE.SphereGeometry(1,18,9,0,Math.PI*2,0,Math.PI/2),DIRT);m.scale.set(12,7,13);m.position.set(34,0,-10);groups[2026].add(m);
+   const m2=new THREE.Mesh(new THREE.SphereGeometry(1,14,7,0,Math.PI*2,0,Math.PI/2),DIRT);m2.scale.set(7,4.5,8);m2.position.set(26.5,0,-17);groups[2026].add(m2);
+   const net=new THREE.Mesh(new THREE.SphereGeometry(1.01,12,6,0,2.2,0,Math.PI/2),NET);net.scale.set(12,7,13);net.position.set(34,0,-10);net.rotation.y=2.4;groups[2026].add(net);
+   const RR=seeded(1211);for(let i=0;i<26;i++){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(.3+RR()*.6,0),i%3?DIRT:RUBBLE);r.position.set(23.5+RR()*6,.2+RR()*.6,-20+RR()*20);r.rotation.set(RR()*3,RR()*3,0);groups[2026].add(r);}
+   /* 2006·2016: 그 자리에 언덕을 따라 올라가던 집들 */
+   [2006,2016].forEach(y=>{const RH=seeded(y);for(let x=24;x<40;x+=3.4)for(let z=-24;z<4;z+=3.3){const base=(x-23)*.42,h=2.4+RH()*1.8;
+     const b=new THREE.Mesh(new THREE.BoxGeometry(3,h+base,3),HOUSE[(RH()*5)|0]);b.position.set(x+1.5,(h+base)/2,z+1.5);groups[y].add(b);
+     if(y===2006){const r=new THREE.Mesh(new THREE.ConeGeometry(2.3,1,4),ROOF06[(RH()*2)|0]);r.rotation.y=Math.PI/4;r.position.set(x+1.5,h+base+.5,z+1.5);groups[y].add(r);}
+     else{const lip=new THREE.Mesh(new THREE.BoxGeometry(3.15,.2,3.15),CONCRETE);lip.position.set(x+1.5,h+base+.1,z+1.5);groups[y].add(lip);}
+     if(RH()<.5){const w=new THREE.Mesh(new THREE.PlaneGeometry(.7,.6),new THREE.MeshBasicMaterial({color:0xffe2a8}));w.position.set(x-.01,base+1.4,z+1.5);w.rotation.y=-Math.PI/2;groups[y].add(w);}}});}
+
+  /* 걸어 다닐 수 있는 땅 */
+  SP.bogwang.areas.push([-34,-2.3,LANE[0],LANE[1]],[-33.8,-12.2,-30.6,LANE[0]],[-20.6,-12.2,-38,-30.6]);
+  const SPOTS={church:[-24,-28],mart:[-.4,15.5]};
+
+  /* ===== 가까이 가면 뜨는 기억 글 ===== */
+  const ZONES=[
+    {id:'church',title:'옛 중앙교회',sub:'보광초 뒤 골목 안쪽 · 지금의 중앙교회 자리가 아니에요',in:(x,z)=>x<-8.6&&z<-13&&x>-35,
+     lines:['유치원 때부터 초등학교 4학년까지 다녔어요','예배 끝나면 친구들이랑 점심 먹고 세네 시까지 교회 골목에서 놀았어요','골목은 다 좁은데 교회만 갑자기 크게 있어서 웅장했어요','주차장에서 물놀이도 하고 바자회도 했어요']},
+    {id:'mart',title:'럭키할인마트',sub:'골목 오른쪽, 동네 사람들이 다 오던 식자재 마트',in:(x,z)=>Math.abs(x)<2.6&&z>0&&z<14.5,
+     lines:['동생이랑 아이스크림 하나씩 사 먹었어요','엄마 아빠 심부름으로 혼자 장 보러 갔어요','아저씨들이 세일한다고 외치고 아주머니들이 이거 얼마냐고 묻고, 항상 북적였어요']},
+    {id:'heuksan',title:'흙산',sub:'동연이 집 위쪽, 담벼락 너머',in:(x,z)=>x>11&&z>-13&&z<-7,
+     lines:['저희 집 갔다가 집 위쪽에서 담벼락 너머로 흙산을 봤었잖아요'],
+     note:()=>year===2026?'2026 · 재개발로 밀린 흙더미. 오른쪽에서 2016이나 2006을 누르면 그 자리에 있던 집들이 보여요':'이 언덕엔 집들이 있었어요. 2026을 누르면 지금의 흙산이 보여요'}];
+  const box=document.getElementById('dyMem');let cur=null,shownNote='';
+  function showZone(z){cur=z;if(!z){box.classList.remove('on');return;}
+    shownNote=z.note?z.note():'';
+    box.innerHTML='<b></b><small></small>'+z.lines.map(()=>'<p></p>').join('')+(shownNote?'<em></em>':'');
+    box.querySelector('b').textContent=z.title;box.querySelector('small').textContent=z.sub;
+    box.querySelectorAll('p').forEach((p,i)=>{p.textContent='“'+z.lines[i]+'”';p.style.animationDelay=(i*.9)+'s';});
+    if(shownNote)box.querySelector('em').textContent=shownNote;box.classList.add('on');}
+  let tick=1;
+  function update(dt,t){tick+=dt;
+    crowd.forEach(g=>{const bob=reduce?0:Math.sin(t*1.6+g.phase)*.08;g.floatG.position.y=.28+bob;g.gm.uniforms.uBase.value=g.root.position.y+g.floatG.position.y;
+      if(!reduce&&g.roam){const a=t*.25+g.phase;g.root.position.x=g.home[0]+Math.sin(a)*g.roam;g.root.position.z=g.home[1]+Math.sin(a*1.3)*g.roam*.6;g.face=Math.atan2(Math.cos(a),Math.cos(a*1.3)*.78)+0;}
+      let dr=g.face-g.floatG.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));g.floatG.rotation.y+=dr*Math.min(1,dt*3);});
+  }
+  function zoneCheck(){
+    const p=me.root.position;const z=(space==='bogwang'&&year!==1996)?ZONES.find(Z=>Z.in(p.x,p.z)):null;
+    if(z!==cur||(z&&z.note&&z.note()!==shownNote))showZone(z||null);}
+  setInterval(()=>{try{zoneCheck();}catch(e){diag('dy '+e.message);}},300);
+  return {update,SPOTS};
+})();
+
+/* ---------- 초대하기 ---------- */
+(()=>{
+  const PUBLIC='https://0202sally-spec.github.io/memory-map-alley/memory-map-alley.html';
+  const base=location.protocol==='https:'?location.origin+location.pathname:PUBLIC;
+  const $i=id=>document.getElementById(id);const scr=$i('inviteScrim');
+  function link(q){const u=new URLSearchParams();Object.entries(q).forEach(([k,v])=>{if(v)u.set(k,v);});return base+'?'+u.toString();}
+  function make(){const f=$i('invFrom').value.trim().slice(0,12),t=$i('invTo').value.trim().slice(0,12),pl=$i('invPlace').value;
+    if(!t){$i('invErr').textContent='초대받는 사람 이름을 적어 주세요';return;}$i('invErr').textContent='';
+    $i('invLink').value=link({from:f,to:t,place:pl});$i('invMine').value=f?link({to:f,place:pl}):'';$i('invMineRow').hidden=!f;$i('invOut').hidden=false;}
+  async function copy(inp,btn){try{await navigator.clipboard.writeText(inp.value);}catch(e){inp.select();document.execCommand('copy');}
+    const o=btn.textContent;btn.textContent='복사했어요';setTimeout(()=>btn.textContent=o,1600);}
+  $i('inviteBtn').addEventListener('click',()=>{scr.hidden=false;if(INV.to&&!$i('invFrom').value)$i('invFrom').value=INV.to;$i('invFrom').focus();});
+  $i('invClose').addEventListener('click',()=>{scr.hidden=true;});
+  scr.addEventListener('click',e=>{if(e.target===scr)scr.hidden=true;});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!scr.hidden)scr.hidden=true;});
+  $i('invMake').addEventListener('click',make);
+  $i('invCopy').addEventListener('click',e=>copy($i('invLink'),e.currentTarget));
+  $i('invCopyMine').addEventListener('click',e=>copy($i('invMine'),e.currentTarget));
+  /* 링크로 들어온 사람 */
+  if(INV.to)setGhostLabel(me,INV.to);
+  const sp=DY.SPOTS[INV.place];
+  if(sp){me.root.position.set(sp[0],0,sp[1]);me.target=null;yaw=INV.place==='church'?Math.PI/4:0;first=true;}
+  if(INV.to||INV.place){const b=$i('inviteBanner');
+    b.querySelector('b').textContent=INV.from?INV.from+'님이 당신을 이 골목으로 초대했어요':'이 골목으로 초대받았어요';
+    b.querySelector('span').textContent=(INV.place==='mart'?'럭키할인마트 앞':INV.place==='church'?'옛 중앙교회 공터':'보광동 골목')+'에서 시작해요'+(INV.to?' · 머리 위 이름표: '+INV.to:'');
+    b.hidden=false;const close=()=>{b.classList.add('out');setTimeout(()=>b.hidden=true,900);};b.addEventListener('click',close);setTimeout(close,9000);}
+})();
+
 applyMood(year,year,1);
 requestAnimationFrame(frame);
 })();
