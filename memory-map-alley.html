@@ -1511,23 +1511,32 @@ const DY=(()=>{
   houses(-34,-24.3,LANE[1]+.1,-14.5,true);houses(-14.7,-12,LANE[1]+.1,-14.5,true);         /* 골목 건너편 */
   bx(G,-34.6,-34,-38,LANE[1],2.2,CONCRETE);                                               /* 부지 왼쪽 담 */
   /* 본당: 흰 바탕, 검정 띠, 2층 */
-  bx(G,-33,-21,-38.5,-31,9,WHITE);bx(G,-33.2,-20.8,-38.7,-30.8,.45,BLACK,9);bx(G,-33.05,-20.95,-38.55,-30.95,.22,BLACK,4.3);
+  bx(G,-33,-21,-38.5,-31,9,M(0xd9d9d4,{emissive:0x121211}));bx(G,-33.2,-20.8,-38.7,-30.8,.45,BLACK,9);bx(G,-33.05,-20.95,-38.55,-30.95,.22,BLACK,4.3);
   for(let i=0;i<5;i++){bx(G,-32+i*2.1,-31.3+i*2.1,-31.03,-30.98,2.8,BLACK,5.3);}                /* 2층 예배당의 긴 창 */
   bx(G,-28.2,-25.8,-31.03,-30.98,2.6,BLACK);                                                /* 1층 출입문 */
   plane(4.2,.8,textTex(['중앙교회'],512,96,'#1b1c1f','#f1eee6','500 56px "IBM Plex Sans KR", sans-serif'),-27,3.6,-30.95,0,true);
-  /* 십자가 탑: 높게 솟은 */
-  bx(G,-22.6,-19.8,-32.6,-29.8,17,WHITE2);bx(G,-22.8,-19.6,-32.8,-29.6,.4,BLACK,17);
-  for(let i=0;i<4;i++)bx(G,-21.6,-20.8,-29.82,-29.78,1.6,BLACK,6+i*2.6);
-  bx(G,-21.4,-21,-31.4,-31,4.2,BLACK,17.4);bx(G,-22.4,-20,-31.4,-31,.4,BLACK,20.2);      /* 십자가 */
-  {const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xfff3d8,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35}));gl.scale.set(5,6,1);gl.position.set(-21.2,19.5,-31.2);G.add(gl);}
+  /* 십자가 탑: 로드뷰처럼 건물 왼쪽에서 돛처럼 휘어 오르는 흰 첨탑, 끝에 십자가 */
+  {const sh=new THREE.Shape();sh.moveTo(-3.2,0);sh.lineTo(3.2,0);sh.quadraticCurveTo(1.2,9,.55,26);sh.lineTo(.15,26);sh.quadraticCurveTo(-.6,10,-3.2,0);
+   const geo=new THREE.ExtrudeGeometry(sh,{depth:2.2,bevelEnabled:false});geo.translate(0,0,-1.1);
+   const sail=new THREE.Mesh(geo,M(0xf3f2ee,{emissive:0x1a1a18,side:THREE.DoubleSide}));sail.position.set(-31.2,0,-33.5);sail.rotation.y=.35;G.add(sail);
+   const cx=new THREE.Group();cx.position.set(-31.2+.35*Math.cos(.35),26,-33.5-.35*Math.sin(.35));cx.rotation.y=.35;
+   const c1=new THREE.Mesh(new THREE.BoxGeometry(.28,3.4,.28),M(0x3a3b3e));c1.position.y=1.7;cx.add(c1);const c2=new THREE.Mesh(new THREE.BoxGeometry(1.8,.28,.28),M(0x3a3b3e));c2.position.y=2.4;cx.add(c2);G.add(cx);}
+  /* 회백색 3층 본체 위쪽의 짙은 회색 곡선 지붕, 유리창 */
+  {const r=new THREE.Mesh(new THREE.CylinderGeometry(4.2,4.2,9.6,24,1,false,0,Math.PI),M(0x55585c,{side:THREE.DoubleSide}));r.rotation.z=Math.PI/2;r.rotation.y=0;r.scale.set(1,1,.45);r.position.set(-27.6,9,-34.8);G.add(r);
+   for(let i=0;i<3;i++)bx(G,-24.6,-22,-31.04,-30.98,1.6,M(0x2a3138,{roughness:.3,metalness:.4}),1.2+i*2.6);}
+  {const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xfff3d8,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35}));gl.scale.set(5,6,1);gl.position.set(-31,28,-33.6);G.add(gl);}
   /* 바깥 계단: 땅에서 2층 예배당으로 바로, 위에는 초록 반투명 비막이 */
   const ST0=-23.4,ST1=-30.4,TOP=4.5,N=14;
   for(let i=0;i<N;i++){const x=ST0+(ST1-ST0)*(i+.5)/N;bx(G,x-.26,x+.26,-30.95,-29.65,TOP*(i+1)/N,CONCRETE);}
   bx(G,-32.6,ST1,-30.95,-29.4,.25,CONCRETE,TOP-.25);bx(G,-32.6,-32.4,-30.95,-29.4,TOP,CONCRETE);   /* 층계참 */
   bx(G,-31.8,-30.6,-31.03,-30.98,2.3,BLACK,TOP);                                             /* 2층 문 */
   {const len=Math.hypot(ST1-ST0,TOP),rail=new THREE.Mesh(new THREE.BoxGeometry(len,.06,.06),BLACK);rail.position.set((ST0+ST1)/2,TOP/2+1,-29.6);rail.rotation.z=-Math.atan2(TOP,ST0-ST1);G.add(rail);
-   const roof=new THREE.Mesh(new THREE.BoxGeometry(len+.4,.05,2.1),GREENC);roof.position.set((ST0+ST1)/2,TOP/2+2.7,-30.2);roof.rotation.z=-Math.atan2(TOP,ST0-ST1);G.add(roof);
-   const roof2=new THREE.Mesh(new THREE.BoxGeometry(2.4,.05,2.1),GREENC);roof2.position.set(-31.5,TOP+2.5,-30.2);G.add(roof2);
+   /* 로드뷰처럼 계단 전체를 덮는 초록 유리 아치 터널, 꼭대기엔 초록 유리 돔 */
+   const tun=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,len+.3,20,1,true,0,Math.PI),GREENC);tun.rotation.z=Math.PI/2-Math.atan2(TOP,ST0-ST1);
+   tun.position.set((ST0+ST1)/2,TOP/2+1.9,-30.3);tun.rotation.order='ZXY';G.add(tun);
+   const ribM=new THREE.MeshStandardMaterial({color:0x1e6b3c,roughness:.5});for(let i=0;i<=6;i++){const k=i/6,rib=new THREE.Mesh(new THREE.TorusGeometry(1.05,.035,6,16,Math.PI),ribM);rib.position.set(ST0+(ST1-ST0)*k,TOP*k+1.9,-30.3);rib.rotation.y=Math.PI/2;G.add(rib);}
+   const dome=new THREE.Mesh(new THREE.SphereGeometry(1.6,20,10,0,Math.PI*2,0,Math.PI/2),GREENC);dome.position.set(-31.5,TOP+2.1,-30.2);dome.scale.set(1,.8,1);G.add(dome);
+   bx(G,-33,-30,-30.95,-29.4,2.1,GREENC,TOP);
    for(let i=0;i<=3;i++){const x=ST0+(ST1-ST0)*i/3,yt=TOP*i/3+2.7;bx(G,x-.04,x+.04,-29.24,-29.16,yt,BLACK);}bx(G,-32.54,-32.46,-29.24,-29.16,TOP+2.5,BLACK);}
   /* 별관: 본당 건너편 골목의 흰 건물 */
   bx(G,-24.2,-14.8,LANE[1]+.15,-13.2,7.2,WHITE);bx(G,-24.4,-14.6,LANE[1]+.05,-13,.35,BLACK,7.2);bx(G,-24.25,-14.75,LANE[1]+.1,-13.15,.18,BLACK,3.5);
